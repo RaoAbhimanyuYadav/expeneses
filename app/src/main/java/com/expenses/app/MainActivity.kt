@@ -9,6 +9,8 @@ import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Configuration
+import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -24,6 +26,7 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.FrameLayout
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
@@ -35,7 +38,9 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.documentfile.provider.DocumentFile
 import androidx.webkit.WebViewAssetLoader
 import org.json.JSONObject
@@ -52,6 +57,7 @@ class MainActivity : AppCompatActivity() {
         private const val MAX_FILE_BYTES = 15 * 1024 * 1024
     }
 
+    private var rootContainer: FrameLayout? = null
     private var webView: WebView? = null
     private var filePathCallback: ValueCallback<Array<Uri>>? = null
     private var isExternalPickerOpen = false
@@ -104,21 +110,52 @@ class MainActivity : AppCompatActivity() {
             isExternalPickerOpen = false
         }
 
+    private fun updateSystemBarAppearance(mode: String? = null) {
+        val isDark = when (mode) {
+            "dark" -> true
+            "light" -> false
+            else -> (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+                Configuration.UI_MODE_NIGHT_YES
+        }
+        val barColor = if (isDark) Color.parseColor("#151d18") else Color.parseColor("#16654a")
+        rootContainer?.setBackgroundColor(barColor)
+        WindowInsetsControllerCompat(window, window.decorView).apply {
+            isAppearanceLightStatusBars = false
+            isAppearanceLightNavigationBars = !isDark
+        }
+    }
+
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
         createBackupNotificationChannel()
 
-        val wv = WebView(this)
-        webView = wv
-        setContentView(wv)
+        val root = FrameLayout(this).apply {
+            layoutParams = ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+        }
+        rootContainer = root
 
-        ViewCompat.setOnApplyWindowInsetsListener(wv) { v, insets ->
+        val wv = WebView(this).apply {
+            layoutParams = FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+        }
+        webView = wv
+        root.addView(wv)
+        setContentView(root)
+        updateSystemBarAppearance()
+
+        ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
             val bars = insets.getInsets(
                 WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.ime()
             )
             v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
-            insets
+            WindowInsetsCompat.CONSUMED
         }
 
         val assetLoader = WebViewAssetLoader.Builder()
@@ -242,6 +279,7 @@ class MainActivity : AppCompatActivity() {
             wv.destroy()
         }
         webView = null
+        rootContainer = null
         super.onDestroy()
     }
 
@@ -530,6 +568,7 @@ class MainActivity : AppCompatActivity() {
                     else -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
                 }
                 AppCompatDelegate.setDefaultNightMode(nightMode)
+                updateSystemBarAppearance(mode)
             }
         }
 
