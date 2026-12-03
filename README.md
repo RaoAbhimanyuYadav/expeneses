@@ -1,30 +1,16 @@
-# Expenses Android App
+# Expenses Android App (Play Store Ready)
 
-Ready-to-build Android Kotlin + WebView project wrapping the updated Expenses web app, complete with native APK bridges and an automated GitHub Actions build workflow.
+Android Kotlin + WebView project for the Expenses tracker, hardened for Google Play Store submission (Target SDK 35, Scoped Storage / SAF, minimal compliant permissions) with automated GitHub Actions builds for both `.apk` and `.aab`.
 
-## What Was Fixed & Added
+## Key Features & Fixes
 
-1. **Native APK Bridges (`MainActivity.kt`):**
-   - **PDF & Backup Export:** Saves PDFs and JSON backups directly to your Android device's **Downloads** folder via `MediaStore.Downloads` (Android 10+) with a fallback for older Android versions.
-   - **Native File Picker:** Enables `<input type="file">` inside Android WebView so **Import Data** opens the Android file picker.
-   - **Hardware Back Button:** Wired directly to `window.appBack()` with double-back to exit from the Home screen.
-   - **Persistent Storage:** `domStorageEnabled` and `WebViewAssetLoader` (`https://appassets.androidplatform.net/assets/index.html`) keep `localStorage` persistent across restarts.
-2. **Export & Import Data (Device-to-Device Transfer):**
-   - Tap **Export Data** on the Home screen to save a complete JSON backup (`Expenses-Backup-YYYY-MM-DD.json`) containing all names, transactions, categories, and price list items.
-   - Tap **Import Data** on another device to **Merge** or **Replace All** data from that backup file.
-3. **UI & Behavior Updates:**
-   - Home page names are sorted by **last modified** (newest activity at the top).
-   - Removed all `+` / `-` signs on balances and removed `Net:` + `+/-` on the person transactions header.
-   - Reordered the **Add / Edit Entry** modal: **Save** button on the right of the header, followed by **Spent / Received**, **Amount**, **Category**, **Short Info**, and **Date / Time**, with all "(Optional)" text removed.
+- **Play Store–Compliant Permissions:** Uses Android's Storage Access Framework (`ACTION_OPEN_DOCUMENT_TREE`) and `MediaStore.Downloads` instead of restricted broad storage permissions, requests `POST_NOTIFICATIONS` on Android 13+ only when backup notifications are enabled, and scopes `WRITE_EXTERNAL_STORAGE` strictly to Android 7–9 (`maxSdkVersion="28"`).
+- **Automatic Backups with Retention Limit:** Configure frequency (`Off`, `Daily`, `Every 3 Days`, `Weekly`, `Monthly`), pick a backup folder, and choose how many recent backups to keep (`Last 3` to `Last 30`)—older automatic backups are pruned automatically.
+- **Clean UI & Settings Screen:** Circular `+` button on the bottom-right; **Settings (⚙)** houses Light/Dark/System theme, Automatic Backup, Export/Import Data, and Export Full PDF; inline Edit/Delete buttons removed from transaction rows (tap any entry to edit or delete); all dates displayed as `DD-MM-YYYY`.
+- **Security & Stability Hardening:** Strict Content-Security-Policy, disabled WebView `allowFileAccess`/`allowContentAccess`, safe URL scheme allowlist, proper WebView teardown in `onDestroy()` to prevent memory leaks, `android:allowBackup="false"` with explicit extraction rules, sanitized JSON import (10 MB cap + prototype-pollution guard), canvas buffer cleanup after PDF export, and null/division-by-zero guards.
 
-## How to Build the APK Automatically with GitHub Actions
+## Building Automatically with GitHub Actions
 
-1. Create a new repository on GitHub (public or private).
-2. Extract this ZIP and upload/push all files (including the hidden `.github/workflows/build-apk.yml` file) to the `main` branch.
-3. Open the **Actions** tab in your GitHub repository.
-4. Click **Build Android APK** (it starts automatically on push, or click **Run workflow**).
-5. Once the workflow finishes (~2 minutes), download the **Expenses-APK** artifact from the bottom of the workflow run, unzip it, and install `Expenses.apk` on your Android device.
-
-## Building Locally in Android Studio
-
-Open the extracted `expenses-android` folder in Android Studio, wait for Gradle sync, and click **Build > Build Bundle(s) / APK(s) > Build APK(s)**.
+1. Create a GitHub repository and push all extracted files (including `.github/workflows/build-apk.yml`) to `main`.
+2. Open the **Actions** tab and wait ~2 minutes for **Build Android APK & Play Store AAB** to finish.
+3. Download **Expenses-APK** to install `Expenses.apk` directly on your phone, or **Expenses-PlayStore-AAB** (sign with your Play Console upload keystore before publishing).

@@ -1,4 +1,4 @@
-name: Build Android APK
+name: Build Android APK & Play Store AAB
 
 on:
   push:
@@ -24,15 +24,24 @@ jobs:
         with:
           gradle-version: 8.7
 
-      - name: Build Debug APK
-        run: gradle assembleDebug --no-daemon
+      - name: Build Debug APK & Release AAB
+        run: gradle assembleDebug bundleRelease --no-daemon
 
-      - name: Rename APK
-        run: cp app/build/outputs/apk/debug/app-debug.apk Expenses.apk
+      - name: Prepare Artifacts
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk Expenses.apk
+          cp app/build/outputs/bundle/release/app-release.aab Expenses-PlayStore.aab
 
-      - name: Upload Expenses.apk
+      - name: Upload Expenses.apk (Direct Install)
         uses: actions/upload-artifact@v4
         with:
           name: Expenses-APK
           path: Expenses.apk
+          retention-days: 30
+
+      - name: Upload Expenses-PlayStore.aab (Google Play Console)
+        uses: actions/upload-artifact@v4
+        with:
+          name: Expenses-PlayStore-AAB
+          path: Expenses-PlayStore.aab
           retention-days: 30
