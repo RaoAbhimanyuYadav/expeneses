@@ -172,17 +172,40 @@ label{display:block;margin:14px 0 6px;font-size:13px;font-weight:600;color:var(-
   flex:1 1 120px;padding:9px 10px;border:1px solid var(--line);border-radius:11px;
   background:var(--card);color:var(--text);font:inherit;font-size:13.5px;min-width:0;
 }
-.tx-body{min-width:0;flex:1}
-.tx .top{display:flex;gap:7px;align-items:center;flex-wrap:nowrap;min-width:0}
-.tx .amt{font-weight:750;font-size:16.5px;letter-spacing:-.01em;flex:none}
-.tx .cat{
-  font-size:11.5px;font-weight:600;color:var(--accent);
-  background:var(--accent-soft);padding:2px 8px;border-radius:999px;
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:34%;flex:0 1 auto;
+.net-lbl{font-size:11.5px;font-weight:600;opacity:.82;margin-right:4px}
+.tx-hd{
+  display:grid;grid-template-columns:68px minmax(0,1fr) 68px 68px;column-gap:6px;
+  padding:2px 13px 7px;font-size:11px;font-weight:700;color:var(--muted);
+  text-transform:uppercase;letter-spacing:.04em;
 }
-.tx .top .dt{margin-left:auto;margin-top:0;font-size:11.5px;color:var(--muted);white-space:nowrap;flex:none}
-.tx .info{color:var(--text);margin-top:5px;font-size:14px;word-break:break-word}
-.tx .dt{font-size:12px;color:var(--muted);margin-top:4px}
+.tx-hd .r{text-align:right}
+.row.tx-row{
+  display:grid;grid-template-columns:68px minmax(0,1fr) 68px 68px;
+  column-gap:6px;row-gap:3px;align-items:center;
+  padding:12px 13px;
+}
+.tx-tag{min-width:0}
+.tx-tag .cat{
+  display:inline-block;max-width:100%;font-size:11.5px;font-weight:600;
+  color:var(--accent);background:var(--accent-soft);padding:2px 7px;border-radius:999px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:middle;
+}
+.tx-tag .dash{color:var(--muted);font-size:12px;opacity:.5}
+.tx-info{
+  font-size:14px;font-weight:500;color:var(--text);min-width:0;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.tx-in,.tx-out{
+  text-align:right;font-weight:750;font-size:14.5px;letter-spacing:-.01em;
+  white-space:nowrap;grid-row:1 / span 2;
+}
+.tx-dt{grid-column:1 / 3;font-size:11.5px;color:var(--muted);margin-top:1px}
+.tx-body{min-width:0;flex:1}
+.tx .top{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+.tx .amt{font-weight:750;font-size:16.5px;letter-spacing:-.01em}
+.tx .cat{font-size:11.5px;font-weight:600;color:var(--accent);background:var(--accent-soft);padding:2px 8px;border-radius:999px}
+.tx .info{color:var(--text);margin-top:3px;font-size:14px;word-break:break-word}
+.tx .dt{font-size:11.5px;color:var(--muted);margin-top:3px}
 .trash-acts{display:flex;gap:6px;flex:none;flex-direction:column}
 .fab{
   position:fixed;
@@ -704,7 +727,7 @@ function render(){
   }else{
     const p=person(),n=net(p),f=V.f;
     const cats=[...new Set([...S.cats,...p.tx.map(t=>t.cat).filter(Boolean)])];
-    a.innerHTML=`<header><button class="back" data-a="home" aria-label="Back">←</button><h1>${esc(p.name)}</h1><span class="net ${cls(n)}">${amtOnly(n)}</span></header>
+    a.innerHTML=`<header><button class="back" data-a="home" aria-label="Back">←</button><h1>${esc(p.name)}</h1><span class="net ${cls(n)}"><span class="net-lbl">Balance</span>${amtOnly(n)}</span></header>
 <div class="tabs"><button data-a="tab" data-t="tx" class="${V.tab==='tx'?'on':''}">Transactions</button><button data-a="tab" data-t="chart" class="${V.tab==='chart'?'on':''}">Category Chart</button></div>
 ${V.tab==='tx'?`<div class="filters"><select data-f="type" aria-label="Type"><option value="all">All</option><option value="out" ${f.type==='out'?'selected':''}>Spent only</option><option value="in" ${f.type==='in'?'selected':''}>Received only</option></select>
 <select data-f="cat" aria-label="Category"><option value="">Category: any</option><option value="__none" ${f.cat==='__none'?'selected':''}>Uncategorized</option>${cats.map(c=>`<option ${f.cat===c?'selected':''} value="${esc(c)}">${esc(c)}</option>`).join('')}</select>
@@ -741,7 +764,7 @@ function renderList(){
     const p=person(),f=V.f;
     if(!p)return;
     const list=p.tx.filter(t=>(f.type==='all'||t.type===f.type)&&(!f.cat||(f.cat==='__none'?!t.cat:t.cat===f.cat))&&(!f.from||t.date>=f.from)&&(!f.to||t.date<=f.to)).sort((a,b)=>b.date.localeCompare(a.date)||(b.time||'').localeCompare(a.time||'')||b.ts-a.ts);
-    L.innerHTML=list.length?list.map(t=>`<div class="row tx" tabindex="0" data-a="edittx" data-id="${esc(t.id)}"><div class="tx-body"><div class="top"><span class="amt ${t.type==='in'?'pos':'neg'}">${fmt(t.amt)}</span>${t.cat?`<span class="cat">${esc(t.cat)}</span>`:''}<span class="dt">${esc(fmtDate(t.date))}${t.time?' · '+esc(tm(t.time)):''}</span></div>${t.info?`<div class="info">${esc(t.info)}</div>`:''}</div></div>`).join(''):`<div class="empty">${p.tx.length?'No entries match these filters.':'No entries yet. Tap “+” to record one.'}</div>`;
+    L.innerHTML=list.length?`<div class="tx-hd"><span>Tag</span><span>Info</span><span class="r">Received</span><span class="r">Spent</span></div>`+list.map(t=>`<div class="row tx-row" tabindex="0" data-a="edittx" data-id="${esc(t.id)}"><div class="tx-tag">${t.cat?`<span class="cat">${esc(t.cat)}</span>`:'<span class="dash">—</span>'}</div><div class="tx-info">${t.info?esc(t.info):''}</div><div class="tx-in pos">${t.type==='in'?fmt(t.amt):''}</div><div class="tx-out neg">${t.type==='out'?fmt(t.amt):''}</div><div class="tx-dt">${esc(fmtDate(t.date))}${t.time?' · '+esc(tm(t.time)):''}</div></div>`).join(''):`<div class="empty">${p.tx.length?'No entries match these filters.':'No entries yet. Tap “+” to record one.'}</div>`;
   }else{
     const p=person(),m={};let total=0;
     if(!p)return;
