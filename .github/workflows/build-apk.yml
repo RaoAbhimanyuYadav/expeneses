@@ -25,7 +25,8 @@ jobs:
           gradle-version: 8.11.1
 
       - name: Build Debug APK
-        run: gradle assembleDebug --no-daemon
+        run: |
+          gradle assembleDebug --no-daemon --max-workers=2 || (sleep 15 && gradle assembleDebug --no-daemon --max-workers=2)
 
       - name: Prepare Expenses.apk
         run: cp app/build/outputs/apk/debug/app-debug.apk Expenses.apk
