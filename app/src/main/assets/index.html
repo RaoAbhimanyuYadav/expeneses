@@ -385,30 +385,102 @@ const fmtDateTime=ms=>{if(!ms)return'Never';const d=new Date(ms);const h=d.getHo
 const uid=()=>Math.random().toString(36).slice(2,9);
 const nowT=()=>{const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
 const tm=t=>{if(!t||typeof t!=='string')return'';const parts=t.split(':');if(parts.length<2)return'';const h=+parts[0],m=parts[1];if(!Number.isFinite(h))return'';return(h%12||12)+':'+m+' '+(h<12?'AM':'PM')};
+const normTagId=name=>String(name||'').trim().toLowerCase();
 
-function seed(){const now=Date.now();return{cats:['Food','Travel','Bills','Salary'],
-items:[{id:uid(),name:'Milk (1 Liter)',price:65},{id:uid(),name:'Whole Wheat Bread',price:45},{id:uid(),name:'Coffee Beans (250g)',price:420},{id:uid(),name:'Olive Oil (1L)',price:850}],
-people:[{id:uid(),name:'John Doe',updatedAt:now,tx:[
-{id:uid(),ts:1,type:'out',amt:500,info:'Lunch at cafe',cat:'Food',date:today()},
-{id:uid(),ts:2,type:'in',amt:2000,info:'Freelance payment',cat:'Salary',date:today()},
-{id:uid(),ts:3,type:'out',amt:250,info:'',cat:'',date:today()}]}],
-trash:[]}}
+function defaultTags(){
+  return[
+    {id:'food',name:'Food',bg:'#ea580c',fg:'#ffffff'},
+    {id:'travel',name:'Travel',bg:'#0284c7',fg:'#ffffff'},
+    {id:'bills',name:'Bills',bg:'#7c3aed',fg:'#ffffff'},
+    {id:'salary',name:'Salary',bg:'#16654a',fg:'#ffffff'}
+  ];
+}
+
+function seed(){
+  const now=Date.now();
+  return{
+    tags:defaultTags(),
+    items:[
+      {id:uid(),name:'Milk (1 Liter)',price:65},
+      {id:uid(),name:'Whole Wheat Bread',price:45},
+      {id:uid(),name:'Coffee Beans (250g)',price:420},
+      {id:uid(),name:'Olive Oil (1L)',price:850}
+    ],
+    people:[{
+      id:uid(),name:'John Doe',updatedAt:now,tx:[
+        {id:uid(),ts:1,type:'out',amt:500,info:'Lunch at cafe',tagId:'food',date:today()},
+        {id:uid(),ts:2,type:'in',amt:2000,info:'Freelance payment',tagId:'salary',date:today()},
+        {id:uid(),ts:3,type:'out',amt:250,info:'',tagId:'',date:today()}
+      ]
+    }],
+    trash:[]
+  };
+}
+
+/* Migrate any legacy S.cats/S.catColors/t.cat into normalized S.tags + t.tagId */
+function normalizeState(st){
+  if(!st||!Array.isArray(st.people))return seed();
+  if(!Array.isArray(st.items))st.items=[];
+  if(!Array.isArray(st.trash))st.trash=[];
+
+  const hexRe=/^#[0-9a-fA-F]{6}$/;
+  const tagMap=new Map();
+  const upsertTag=(name,bg,fg)=>{
+    const clean=String(name||'').trim().slice(0,24);
+    const id=normTagId(clean);
+    if(!id)return'';
+    const defCol=CAT_COLORS[tagMap.size%CAT_COLORS.length];
+    const validBg=hexRe.test(bg||'')?bg:defCol.bg;
+    const validFg=hexRe.test(fg||'')?fg:defCol.fg;
+    tagMap.set(id,{id,name:clean,bg:validBg,fg:validFg});
+    return id;
+  };
+
+  if(Array.isArray(st.tags)){
+    st.tags.forEach(t=>{if(t&&typeof t==='object'&&t.name)upsertTag(t.name,t.bg,t.fg)});
+  }else if(Array.isArray(st.cats)){
+    const oldCols=(st.catColors&&typeof st.catColors==='object')?st.catColors:{};
+    st.cats.forEach(c=>{
+      if(typeof c==='string'&&c.trim()){
+        const col=oldCols[c];
+        upsertTag(c,col&&col.bg,col&&col.fg);
+      }
+    });
+  }
+  if(!tagMap.size&&!Array.isArray(st.tags))defaultTags().forEach(t=>tagMap.set(t.id,{...t}));
+
+  const fixTx=t=>{
+    if(!t||typeof t!=='object')return;
+    const rawRef=typeof t.tagId==='string'?t.tagId:(typeof t.cat==='string'?t.cat:'');
+    const id=normTagId(rawRef);
+    if(id){
+      if(!tagMap.has(id)){
+        const oldCols=(st.catColors&&typeof st.catColors==='object')?st.catColors:{};
+        const col=oldCols[rawRef];
+        upsertTag(rawRef,col&&col.bg,col&&col.fg);
+      }
+      t.tagId=id;
+    }else{
+      t.tagId='';
+    }
+    delete t.cat;
+  };
+
+  st.people.forEach(p=>{if(Array.isArray(p.tx))p.tx.forEach(fixTx)});
+  st.trash.forEach(tr=>{
+    if(tr&&tr.kind==='tx'&&tr.tx)fixTx(tr.tx);
+    if(tr&&tr.kind==='person'&&tr.person&&Array.isArray(tr.person.tx))tr.person.tx.forEach(fixTx);
+  });
+
+  st.tags=Array.from(tagMap.values());
+  delete st.cats;
+  delete st.catColors;
+  return st;
+}
 
 let S=null;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
-if(!S||!Array.isArray(S.people))S=seed();
-if(!Array.isArray(S.cats))S.cats=['Food','Travel','Bills','Salary'];
-if(!Array.isArray(S.items))S.items=[];
-if(!Array.isArray(S.trash))S.trash=[];
-if(!S.catColors||typeof S.catColors!=='object')S.catColors={Food:{bg:'#ea580c',fg:'#ffffff'},Travel:{bg:'#0284c7',fg:'#ffffff'},Bills:{bg:'#7c3aed',fg:'#ffffff'},Salary:{bg:'#16654a',fg:'#ffffff'}};
-function catStyle(c){
-  const col=c&&S.catColors&&S.catColors[c];
-  if(col&&col.bg&&col.fg)return` style="background:${esc(col.bg)};color:${esc(col.fg)}"`;
-  return'';
-}
-function catChartColor(c,i){
-  const col=c&&S.catColors&&S.catColors[c];
-  return(col&&col.bg)?col.bg:COLORS[i%COLORS.length];
-}
+S=normalizeState(S);
+
 function purgeExpiredTrash(){
   const now=Date.now(),before=S.trash.length;
   S.trash=S.trash.filter(x=>x&&typeof x.deletedAt==='number'&&(now-x.deletedAt)<TRASH_TTL_MS);
@@ -420,6 +492,70 @@ function trashExpiryLabel(deletedAt){
   return'Expires in '+rem+' days';
 }
 purgeExpiredTrash();
+
+/* Tag lookup & referential integrity helpers */
+function getTag(tagId){
+  if(!tagId)return null;
+  const id=normTagId(tagId);
+  return S.tags.find(t=>t.id===id)||null;
+}
+function tagStyle(tag){
+  if(!tag)return'';
+  return` style="background:${esc(tag.bg)};color:${esc(tag.fg)}"`;
+}
+function tagChartColor(tagId,i){
+  const t=getTag(tagId);
+  return t?t.bg:COLORS[i%COLORS.length];
+}
+function replaceTagIdEverywhere(oldId,newId){
+  S.people.forEach(p=>p.tx.forEach(t=>{if(t.tagId===oldId)t.tagId=newId}));
+  S.trash.forEach(tr=>{
+    if(tr.kind==='tx'&&tr.tx&&tr.tx.tagId===oldId)tr.tx.tagId=newId;
+    if(tr.kind==='person'&&tr.person&&Array.isArray(tr.person.tx)){
+      tr.person.tx.forEach(t=>{if(t.tagId===oldId)t.tagId=newId});
+    }
+  });
+  if(V.f&&V.f.cat===oldId)V.f.cat=newId;
+}
+function saveOrUpdateTag(editingOldId,displayName,colorObj){
+  const cleanName=String(displayName||'').trim().slice(0,24);
+  const newId=normTagId(cleanName);
+  if(!newId)return null;
+  const bg=colorObj.bg,fg=colorObj.fg;
+  const existingTarget=S.tags.find(t=>t.id===newId);
+
+  if(editingOldId){
+    const oldTag=S.tags.find(t=>t.id===editingOldId);
+    if(editingOldId===newId){
+      // Same case-insensitive id (e.g., Abhi -> abhi): update display name & color in place
+      if(oldTag){oldTag.name=cleanName;oldTag.bg=bg;oldTag.fg=fg}
+      else S.tags.push({id:newId,name:cleanName,bg,fg});
+    }else if(existingTarget){
+      // Renamed into another existing tag's id: merge references & keep latest display name/color
+      existingTarget.name=cleanName;existingTarget.bg=bg;existingTarget.fg=fg;
+      S.tags=S.tags.filter(t=>t.id!==editingOldId);
+      replaceTagIdEverywhere(editingOldId,newId);
+    }else{
+      // Renamed to a brand-new id: update tag id/name/color & update all references
+      if(oldTag){oldTag.id=newId;oldTag.name=cleanName;oldTag.bg=bg;oldTag.fg=fg}
+      else S.tags.push({id:newId,name:cleanName,bg,fg});
+      replaceTagIdEverywhere(editingOldId,newId);
+    }
+  }else{
+    // Adding a tag: if case-insensitive id already exists (Abhi vs abhi), update its display name & color
+    if(existingTarget){
+      existingTarget.name=cleanName;existingTarget.bg=bg;existingTarget.fg=fg;
+    }else{
+      S.tags.push({id:newId,name:cleanName,bg,fg});
+    }
+  }
+  return newId;
+}
+function deleteTagCompletely(tagId){
+  const id=normTagId(tagId);
+  S.tags=S.tags.filter(t=>t.id!==id);
+  replaceTagIdEverywhere(id,'');
+}
 
 let P={theme:'system',backupFreq:'off',backupKeep:5,lastBackupAt:0,backupNotify:true,lockEnabled:false,pinHash:'',pinSalt:'',bioEnabled:false};
 try{
@@ -660,15 +796,18 @@ function restoreTrashItem(tid){
       target={id:entry.personId||uid(),name:entry.personName||'Restored',updatedAt:Date.now(),tx:[]};
       S.people.push(target);
     }
+    if(entry.tx.tagId&&!getTag(entry.tx.tagId))entry.tx.tagId='';
     if(!target.tx.some(t=>t.id===entry.tx.id))target.tx.push(entry.tx);
     target.updatedAt=Date.now();
   }else if(entry.kind==='person'&&entry.person){
+    const cleanTx=(entry.person.tx||[]).map(t=>({...t,tagId:(t.tagId&&getTag(t.tagId))?t.tagId:''}));
     const existing=S.people.find(p=>p.id===entry.person.id);
     if(existing){
       const ids=new Set(existing.tx.map(t=>t.id));
-      (entry.person.tx||[]).forEach(t=>{if(!ids.has(t.id))existing.tx.push(t)});
+      cleanTx.forEach(t=>{if(!ids.has(t.id))existing.tx.push(t)});
       existing.updatedAt=Date.now();
     }else{
+      entry.person.tx=cleanTx;
       entry.person.updatedAt=Date.now();
       S.people.push(entry.person);
     }
@@ -689,14 +828,7 @@ function render(){
   }else if(V.screen==='prices'){
     a.innerHTML=`<header><button class="back" data-a="home" aria-label="Back">←</button><h1>Item Price List</h1></header><div class="bar"><input id="iq" class="inp" placeholder="Search items..." value="${esc(V.iq)}"></div><div class="hd"><span>Item Name</span><span>Price</span></div><div id="list"></div><button class="fab" data-a="additem" aria-label="Add Item">+</button>`;
   }else if(V.screen==='cats'){
-    a.innerHTML=`<header><button class="back" data-a="settings" aria-label="Back">←</button><h1>Manage Tags</h1></header><div class="pad" style="padding-bottom:4px;font-size:13px;color:var(--muted)">Tap any tag to rename it, change its color, or delete it.</div><div id="list" style="padding-top:6px"></div><button class="fab" data-a="addcat" aria-label="Add Tag">+</button>`;
-  }else if(V.screen==='cats'){
-    L.innerHTML=S.cats.length?S.cats.map(c=>{
-      const cnt=S.people.reduce((a,p)=>a+p.tx.filter(t=>t.cat===c).length,0);
-      const col=S.catColors&&S.catColors[c];
-      const bg=col?col.bg:'var(--accent-soft)',fg=col?col.fg:'var(--accent)';
-      return`<div class="row" tabindex="0" data-a="editcat" data-id="${esc(c)}"><span style="background:${esc(bg)};color:${esc(fg)};padding:5px 12px;border-radius:999px;font-size:13.5px;font-weight:650">${esc(c)}</span><span style="font-size:13px;color:var(--muted)">${cnt} entr${cnt===1?'y':'ies'}</span></div>`;
-    }).join(''):`<div class="empty">No tags yet. Tap “+” to add one.</div>`;
+    a.innerHTML=`<header><button class="back" data-a="settings" aria-label="Back">←</button><h1>Manage Tags</h1></header><div class="pad" style="padding-bottom:4px;font-size:13px;color:var(--muted)">Tap any tag to edit its name, color, or delete it.</div><div id="list" style="padding-top:6px"></div><button class="fab" data-a="addcat" aria-label="Add Tag">+</button>`;
   }else if(V.screen==='trash'){
     purgeExpiredTrash();
     a.innerHTML=`<header><button class="back" data-a="settings" aria-label="Back">←</button><h1>Recycle Bin</h1>${S.trash.length?'<button class="btn del sm" data-a="emptytrash">Empty</button>':''}</header><div class="pad" style="padding-bottom:4px;font-size:13px;color:var(--muted)">Deleted names, entries, and items are automatically removed after 30 days.</div><div id="list" style="padding-top:6px"></div>`;
@@ -762,9 +894,9 @@ function render(){
     </div>
   </div>
   <div class="set-card">
-    <div class="set-title">Data, Recycle Bin & Reports</div>
+    <div class="set-title">Data, Tags & Reports</div>
     <div class="set-btn-list">
-      <button class="btn" data-a="cats"><span>Manage Tags & Colors</span><span class="badge">${S.cats.length}</span></button>
+      <button class="btn" data-a="cats"><span>Manage Tags</span><span class="badge">${S.tags.length}</span></button>
       <button class="btn" data-a="trash"><span>Recycle Bin</span><span class="badge">${S.trash.length}</span></button>
       <button class="btn" data-a="exportdata"><span>Export Data (JSON)</span><span>↗</span></button>
       <button class="btn" data-a="importdata"><span>Import Data (JSON)</span><span>↙</span></button>
@@ -775,17 +907,17 @@ function render(){
     return;
   }else{
     const p=person(),n=net(p),f=V.f;
-    const cats=[...new Set([...S.cats,...p.tx.map(t=>t.cat).filter(Boolean)])];
     a.innerHTML=`<header><button class="back" data-a="home" aria-label="Back">←</button><h1>${esc(p.name)}</h1><span class="net ${cls(n)}"><span class="net-lbl">Balance</span>${amtOnly(n)}</span></header>
 <div class="tabs"><button data-a="tab" data-t="tx" class="${V.tab==='tx'?'on':''}">Transactions</button><button data-a="tab" data-t="chart" class="${V.tab==='chart'?'on':''}">Category Chart</button></div>
 ${V.tab==='tx'?`<div class="filters"><select data-f="type" aria-label="Type"><option value="all">All</option><option value="out" ${f.type==='out'?'selected':''}>Spent only</option><option value="in" ${f.type==='in'?'selected':''}>Received only</option></select>
-<select data-f="cat" aria-label="Category"><option value="">Category: any</option><option value="__none" ${f.cat==='__none'?'selected':''}>Uncategorized</option>${cats.map(c=>`<option ${f.cat===c?'selected':''} value="${esc(c)}">${esc(c)}</option>`).join('')}</select>
+<select data-f="cat" aria-label="Tag"><option value="">Tag: any</option><option value="__none" ${f.cat==='__none'?'selected':''}>No tag</option>${S.tags.map(tg=>`<option ${f.cat===tg.id?'selected':''} value="${esc(tg.id)}">${esc(tg.name)}</option>`).join('')}</select>
 <label>From<input type="date" data-f="from" value="${f.from}"></label><label>To<input type="date" data-f="to" value="${f.to}"></label></div>`:''}
 <div id="list"></div>${V.tab==='tx'?'<button class="fab" data-a="addtx" aria-label="Add Entry">+</button>':''}
 <div class="foot-acts"><button class="btn pri" data-a="exportp">Export PDF</button><button class="btn del" data-a="delperson">Delete this name</button></div>`;
   }
   renderList();
 }
+
 function renderList(){
   const L=$('#list');
   if(!L)return;
@@ -795,12 +927,17 @@ function renderList(){
   }else if(V.screen==='prices'){
     const q=V.iq.trim().toLowerCase(),it=S.items.filter(x=>x.name.toLowerCase().includes(q));
     L.innerHTML=it.length?it.map(x=>`<div class="row" tabindex="0" data-a="edititem" data-id="${esc(x.id)}"><span class="nm">${esc(x.name)}</span><b class="bal zero">${fmt(x.price)}</b></div>`).join(''):`<div class="empty">${S.items.length?'No items match your search.':'No items yet. Tap “+” to save a price.'}</div>`;
+  }else if(V.screen==='cats'){
+    L.innerHTML=S.tags.length?S.tags.map(tg=>{
+      const cnt=S.people.reduce((a,p)=>a+p.tx.filter(t=>t.tagId===tg.id).length,0);
+      return`<div class="row" tabindex="0" data-a="editcat" data-id="${esc(tg.id)}"><span style="background:${esc(tg.bg)};color:${esc(tg.fg)};padding:5px 12px;border-radius:999px;font-size:13.5px;font-weight:650">${esc(tg.name)}</span><span style="font-size:13px;color:var(--muted)">${cnt} entr${cnt===1?'y':'ies'}</span></div>`;
+    }).join(''):`<div class="empty">No tags yet. Tap “+” to add one.</div>`;
   }else if(V.screen==='trash'){
     L.innerHTML=S.trash.length?S.trash.map(item=>{
       let body='';
       if(item.kind==='tx'&&item.tx){
-        const t=item.tx;
-        body=`<div class="tx-body"><div class="top"><span class="amt ${t.type==='in'?'pos':'neg'}">${fmt(t.amt)}</span><span class="cat">${esc(item.personName||'Entry')}</span>${t.cat?`<span class="cat"${catStyle(t.cat)}>${esc(t.cat)}</span>`:''}</div>${t.info?`<div class="info">${esc(t.info)}</div>`:''}<div class="dt">Entry: ${esc(fmtDate(t.date))} · Deleted: ${esc(fmtDateTime(item.deletedAt))} · ${esc(trashExpiryLabel(item.deletedAt))}</div></div>`;
+        const t=item.tx,tg=getTag(t.tagId);
+        body=`<div class="tx-body"><div class="top"><span class="amt ${t.type==='in'?'pos':'neg'}">${fmt(t.amt)}</span><span class="cat">${esc(item.personName||'Entry')}</span>${tg?`<span class="cat"${tagStyle(tg)}>${esc(tg.name)}</span>`:''}</div>${t.info?`<div class="info">${esc(t.info)}</div>`:''}<div class="dt">Entry: ${esc(fmtDate(t.date))} · Deleted: ${esc(fmtDateTime(item.deletedAt))} · ${esc(trashExpiryLabel(item.deletedAt))}</div></div>`;
       }else if(item.kind==='person'&&item.person){
         const cnt=(item.person.tx||[]).length;
         body=`<div class="tx-body"><div class="top"><span class="nm">${esc(item.person.name)}</span><span class="cat">Name (${cnt} entr${cnt===1?'y':'ies'})</span></div><div class="dt">Deleted: ${esc(fmtDateTime(item.deletedAt))} · ${esc(trashExpiryLabel(item.deletedAt))}</div></div>`;
@@ -812,23 +949,24 @@ function renderList(){
   }else if(V.tab==='tx'){
     const p=person(),f=V.f;
     if(!p)return;
-    const list=p.tx.filter(t=>(f.type==='all'||t.type===f.type)&&(!f.cat||(f.cat==='__none'?!t.cat:t.cat===f.cat))&&(!f.from||t.date>=f.from)&&(!f.to||t.date<=f.to)).sort((a,b)=>b.date.localeCompare(a.date)||(b.time||'').localeCompare(a.time||'')||b.ts-a.ts);
-    L.innerHTML=list.length?list.map(t=>`<div class="row tx-row" tabindex="0" data-a="edittx" data-id="${esc(t.id)}"><div class="tx-tag">${t.cat?`<span class="cat"${catStyle(t.cat)}>${esc(t.cat)}</span>`:'<span class="dash">—</span>'}</div><div class="tx-dt">${esc(fmtDate(t.date))}${t.time?' · '+esc(tm(t.time)):''}</div><div class="tx-amt ${t.type==='in'?'pos':'neg'}">${fmt(t.amt)}</div>${t.info?`<div class="tx-info">${esc(t.info)}</div>`:''}</div>`).join(''):`<div class="empty">${p.tx.length?'No entries match these filters.':'No entries yet. Tap “+” to record one.'}</div>`;
+    const list=p.tx.filter(t=>(f.type==='all'||t.type===f.type)&&(!f.cat||(f.cat==='__none'?!t.tagId:t.tagId===f.cat))&&(!f.from||t.date>=f.from)&&(!f.to||t.date<=f.to)).sort((a,b)=>b.date.localeCompare(a.date)||(b.time||'').localeCompare(a.time||'')||b.ts-a.ts);
+    L.innerHTML=list.length?list.map(t=>{const tg=getTag(t.tagId);return`<div class="row tx-row" tabindex="0" data-a="edittx" data-id="${esc(t.id)}"><div class="tx-tag">${tg?`<span class="cat"${tagStyle(tg)}>${esc(tg.name)}</span>`:'<span class="dash">—</span>'}</div><div class="tx-dt">${esc(fmtDate(t.date))}${t.time?' · '+esc(tm(t.time)):''}</div><div class="tx-amt ${t.type==='in'?'pos':'neg'}">${fmt(t.amt)}</div>${t.info?`<div class="tx-info">${esc(t.info)}</div>`:''}</div>`}).join(''):`<div class="empty">${p.tx.length?'No entries match these filters.':'No entries yet. Tap “+” to record one.'}</div>`;
   }else{
     const p=person(),m={};let total=0;
     if(!p)return;
-    p.tx.filter(t=>t.type==='out').forEach(t=>{const k=t.cat||'Uncategorized';m[k]=(m[k]||0)+t.amt;total+=t.amt});
-    const d=Object.entries(m).map(([k,v])=>({k,v})).sort((a,b)=>b.v-a.v);
+    p.tx.filter(t=>t.type==='out').forEach(t=>{const k=t.tagId||'__none';m[k]=(m[k]||0)+t.amt;total+=t.amt});
+    const d=Object.entries(m).map(([k,v])=>{const tg=k==='__none'?null:getTag(k);return{id:k,k:tg?tg.name:'Uncategorized',v}}).sort((a,b)=>b.v-a.v);
     if(!total){L.innerHTML='<div class="empty">No spending recorded yet, so there is nothing to chart.</div>';return}
     let ang=-Math.PI/2;
-    const paths=d.map((x,i)=>{const col=catChartColor(x.k,i),pc=Math.round(x.v/total*100);
+    const paths=d.map((x,i)=>{const col=tagChartColor(x.id==='__none'?'':x.id,i),pc=Math.round(x.v/total*100);
       if(d.length===1)return`<circle cx="100" cy="100" r="92" fill="${col}"/>`;
       const s=x.v/total*2*Math.PI,x1=100+92*Math.cos(ang),y1=100+92*Math.sin(ang),mid=ang+s/2;ang+=s;
       const x2=100+92*Math.cos(ang),y2=100+92*Math.sin(ang),tx=100+73*Math.cos(mid),ty=100+73*Math.sin(mid)+4;
       return`<path d="M100 100 L${x1} ${y1} A92 92 0 ${s>Math.PI?1:0} 1 ${x2} ${y2}Z" fill="${col}" stroke="var(--card)" stroke-width="2.5"/>${pc>=8?`<text x="${tx}" y="${ty}">${pc}%</text>`:''}`}).join('');
-    L.innerHTML=`<div class="chart-card"><h3>Spending by Category</h3><svg class="pie" viewBox="0 0 200 200" role="img" aria-label="Donut chart of spending by category">${paths}<circle cx="100" cy="100" r="52" fill="var(--card)"/><text class="ctr-lbl" x="100" y="94">Spent</text><text class="ctr-val" x="100" y="114">${fmt(total)}</text></svg><div class="brk">${d.map((x,i)=>`<div><i style="background:${catChartColor(x.k,i)}"></i><span>${esc(x.k)}</span><b>${fmt(x.v)} (${Math.round(x.v/total*100)}%)</b></div>`).join('')}</div></div>`;
+    L.innerHTML=`<div class="chart-card"><h3>Spending by Category</h3><svg class="pie" viewBox="0 0 200 200" role="img" aria-label="Donut chart of spending by category">${paths}<circle cx="100" cy="100" r="52" fill="var(--card)"/><text class="ctr-lbl" x="100" y="94">Spent</text><text class="ctr-val" x="100" y="114">${fmt(total)}</text></svg><div class="brk">${d.map((x,i)=>`<div><i style="background:${tagChartColor(x.id==='__none'?'':x.id,i)}"></i><span>${esc(x.k)}</span><b>${fmt(x.v)} (${Math.round(x.v/total*100)}%)</b></div>`).join('')}</div></div>`;
   }
 }
+
 function showModal(h){
   document.documentElement.classList.add('modal-open');
   document.body.classList.add('modal-open');
@@ -860,30 +998,34 @@ function openItem(id){
 function openTx(id){
   const p=person();if(!p)return;
   const t=id&&p.tx.find(x=>x.id===id);
-  let type=t?t.type:'out',cat=t?t.cat:'';
+  let type=t?t.type:'out',tagId=t?(t.tagId||''):'';
+  if(tagId&&!getTag(tagId))tagId='';
   showModal(`<div class="mh"><button class="x" data-a="close" aria-label="Close">✕</button><h2>${t?'Edit Entry':'New Entry'}</h2><button class="btn pri" id="sv" disabled>Save</button></div>
 <div class="seg"><button data-t="out" class="${type==='out'?'on out':''}">Spent</button><button data-t="in" class="${type==='in'?'on in':''}">Received</button></div>
 <label>Amount</label><input id="amt" class="inp" type="number" inputmode="decimal" min="0" step="any" placeholder="0.00" value="${t?t.amt:''}">
-<label>Category</label><div class="chips" id="chips"></div>
+<label>Tag</label><div class="chips" id="chips"></div>
 <label>Short Info</label><input id="info" class="inp" maxlength="60" placeholder="e.g., Coffee, Taxi, Rent..." value="${esc(t?t.info:'')}">
 <div class="dtrow"><div><label>Date</label><input id="dt" class="inp" type="date" value="${t?t.date:today()}"></div><div><label>Time</label><input id="tm" class="inp" type="time" value="${t?(t.time||''):nowT()}"></div></div>
 ${t?'<button class="btn del full" id="dl" style="margin-top:16px">Delete entry</button>':''}`);
   const amt=$('#amt'),s=$('#sv'),chk=()=>s.disabled=!(Number.isFinite(+amt.value)&&+amt.value>0);chk();amt.oninput=chk;
-  const draw=()=>{$('#chips').innerHTML=S.cats.length?S.cats.map(c=>{const sel=c===cat;const col=S.catColors&&S.catColors[c];const st=col?(sel?` style="background:${esc(col.bg)};color:${esc(col.fg)};border-color:${esc(col.bg)};box-shadow:0 0 0 2px var(--text)"`:` style="background:${esc(col.bg)};color:${esc(col.fg)};border-color:transparent;opacity:.82"`):'';return`<button class="chip ${sel?'on':''}" data-c="${esc(c)}"${st}>${esc(c)}</button>`}).join(''):'<span style="font-size:13px;color:var(--muted)">No tags yet (add tags in Settings)</span>'};draw();
-  $('#chips').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;cat=cat===b.dataset.c?'':b.dataset.c;draw()};
+  const draw=()=>{$('#chips').innerHTML=S.tags.length?S.tags.map(tg=>{
+    const sel=tg.id===tagId;
+    const st=sel?` style="background:${esc(tg.bg)};color:${esc(tg.fg)};border-color:${esc(tg.bg)};box-shadow:0 0 0 2px var(--text)"`:` style="background:${esc(tg.bg)};color:${esc(tg.fg)};border-color:transparent;opacity:.82"`;
+    return`<button class="chip ${sel?'on':''}" data-c="${esc(tg.id)}"${st}>${esc(tg.name)}</button>`;
+  }).join(''):'<span style="font-size:13px;color:var(--muted)">No tags yet (add tags in Settings)</span>'};draw();
+  $('#chips').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;tagId=tagId===b.dataset.c?'':b.dataset.c;draw()};
   document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{type=b.dataset.t;document.querySelectorAll('.seg button').forEach(x=>x.className=x.dataset.t===type?'on '+type:'')});
-  s.onclick=()=>{const now=Date.now(),v={type,amt:+amt.value,info:$('#info').value.trim(),cat,date:$('#dt').value||today(),time:$('#tm').value};if(t)Object.assign(t,v);else p.tx.push({id:uid(),ts:now,...v});p.updatedAt=now;save();closeModal();render();maybeAutoBackup(false)};
+  s.onclick=()=>{const now=Date.now(),v={type,amt:+amt.value,info:$('#info').value.trim(),tagId,date:$('#dt').value||today(),time:$('#tm').value};if(t)Object.assign(t,v);else p.tx.push({id:uid(),ts:now,...v});p.updatedAt=now;save();closeModal();render();maybeAutoBackup(false)};
   if(t)$('#dl').onclick=()=>confirmDel('Move this entry to Recycle Bin?',()=>{moveTxToTrash(p,t);toast('Moved to Recycle Bin')},'Move to Bin');
 }
 
-
-function openCatModal(oldName){
-  const isEdit=typeof oldName==='string'&&oldName.length>0;
-  const existingCol=isEdit&&S.catColors&&S.catColors[oldName];
-  let colIdx=existingCol?CAT_COLORS.findIndex(x=>x.bg.toLowerCase()===existingCol.bg.toLowerCase()):0;
+function openCatModal(editTagId){
+  const existing=editTagId?getTag(editTagId):null;
+  const isEdit=!!existing;
+  let colIdx=existing?CAT_COLORS.findIndex(x=>x.bg.toLowerCase()===existing.bg.toLowerCase()):0;
   if(colIdx<0)colIdx=0;
   showModal(`<div class="mh"><button class="x" data-a="close" aria-label="Close">✕</button><h2>${isEdit?'Edit Tag':'New Tag'}</h2><button class="btn pri" id="sv" ${isEdit?'':'disabled'}>Save</button></div>
-    <label>Tag Name</label><input id="catnm" class="inp" maxlength="24" placeholder="e.g., Groceries, Rent..." value="${esc(isEdit?oldName:'')}">
+    <label>Tag Name</label><input id="catnm" class="inp" maxlength="24" placeholder="e.g., Groceries, Rent..." value="${esc(isEdit?existing.name:'')}">
     <label>Tag Color</label>
     <div class="ncprev" style="margin-top:0;margin-bottom:10px"><span class="cat" id="catpv">Preview</span></div>
     <div class="swatches" id="catsw"></div>
@@ -899,34 +1041,12 @@ function openCatModal(oldName){
   sw.onclick=e=>{const b=e.target.closest('[data-sw]');if(!b)return;colIdx=+b.dataset.sw;drawSw()};
   sv.onclick=()=>{
     const v=inp.value.trim();if(!v)return;
-    const chosen={...CAT_COLORS[colIdx]};
-    if(isEdit){
-      if(v!==oldName){
-        const idx=S.cats.indexOf(oldName);
-        if(S.cats.includes(v)){
-          if(idx>=0)S.cats.splice(idx,1);
-        }else if(idx>=0){
-          S.cats[idx]=v;
-        }
-        delete S.catColors[oldName];
-        S.people.forEach(p=>p.tx.forEach(t=>{if(t.cat===oldName)t.cat=v}));
-        S.trash.forEach(tr=>{
-          if(tr.kind==='tx'&&tr.tx&&tr.tx.cat===oldName)tr.tx.cat=v;
-          if(tr.kind==='person'&&tr.person&&Array.isArray(tr.person.tx))tr.person.tx.forEach(t=>{if(t.cat===oldName)t.cat=v});
-        });
-      }
-      S.catColors[v]=chosen;
-      toast('Tag updated');
-    }else{
-      if(!S.cats.includes(v))S.cats.push(v);
-      S.catColors[v]=chosen;
-      toast('Tag added');
-    }
+    saveOrUpdateTag(isEdit?existing.id:null,v,CAT_COLORS[colIdx]);
     save();closeModal();render();
+    toast(isEdit?'Tag updated':'Tag saved');
   };
-  if(isEdit)$('#catdel').onclick=()=>confirmDel(`Delete tag "${oldName}"? Existing entries will keep their amount.`,()=>{
-    S.cats=S.cats.filter(c=>c!==oldName);
-    delete S.catColors[oldName];
+  if(isEdit)$('#catdel').onclick=()=>confirmDel(`Delete tag "${existing.name}"? Entries using it will be set to no tag.`,()=>{
+    deleteTagCompletely(existing.id);
     toast('Tag deleted');
   },'Delete Tag');
   if(!isEdit)inp.focus();
@@ -1036,7 +1156,7 @@ function saveFileBytes(bytes,name,mime){
 
 /* Backup payload & Automatic Backup with retention pruning */
 function buildBackupJson(){
-  return JSON.stringify({version:2,exportedAt:new Date().toISOString(),cats:S.cats,items:S.items,people:S.people,trash:S.trash,catColors:S.catColors},null,2);
+  return JSON.stringify({version:3,exportedAt:new Date().toISOString(),tags:S.tags,items:S.items,people:S.people,trash:S.trash},null,2);
 }
 function backupStamp(){
   const d=new Date(),p=n=>String(n).padStart(2,'0');
@@ -1074,27 +1194,27 @@ function maybeAutoBackup(showError){
 }
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')maybeAutoBackup(false)});
 
-/* Export & Import Data (strictly validated & sanitized) */
+/* Export & Import Data (strictly validated, sanitized, backward-compatible with v1/v2/v3) */
 function exportData(){
   const bytes=new TextEncoder().encode(buildBackupJson());
   saveFileBytes(bytes,'Expenses-Backup-'+fmtDate(today())+'.json','application/json');
 }
 function sanitizeTx(t){
   const isoRe=/^\d{4}-\d{2}-\d{2}$/,timeRe=/^\d{2}:\d{2}$/;
+  const rawTag=typeof t.tagId==='string'?t.tagId:(typeof t.cat==='string'?t.cat:'');
   return{
     id:typeof t.id==='string'&&t.id?t.id.slice(0,32):uid(),
     ts:typeof t.ts==='number'&&Number.isFinite(t.ts)?t.ts:Date.now(),
     type:t.type==='in'?'in':'out',
     amt:+t.amt,
     info:typeof t.info==='string'?t.info.trim().slice(0,120):'',
-    cat:typeof t.cat==='string'?t.cat.trim().slice(0,32):'',
+    tagId:normTagId(rawTag).slice(0,32),
     date:typeof t.date==='string'&&isoRe.test(t.date)?t.date:today(),
     time:typeof t.time==='string'&&timeRe.test(t.time)?t.time:''
   };
 }
 function sanitizeImportData(raw){
   if(!raw||typeof raw!=='object'||!Array.isArray(raw.people))throw new Error('Invalid format');
-  const cats=Array.isArray(raw.cats)?raw.cats.filter(c=>typeof c==='string'&&c.trim()).map(c=>c.trim().slice(0,32)):[];
   const items=Array.isArray(raw.items)?raw.items.filter(x=>x&&typeof x==='object'&&typeof x.name==='string'&&x.name.trim()).map(x=>({
     id:typeof x.id==='string'&&x.id?x.id.slice(0,32):uid(),
     name:x.name.trim().slice(0,60),
@@ -1106,15 +1226,9 @@ function sanitizeImportData(raw){
     updatedAt:typeof p.updatedAt==='number'&&Number.isFinite(p.updatedAt)?p.updatedAt:Date.now(),
     tx:Array.isArray(p.tx)?p.tx.filter(t=>t&&typeof t==='object'&&Number.isFinite(+t.amt)&&+t.amt>0).map(sanitizeTx):[]
   }));
-  const nowTs=Date.now();const trash=Array.isArray(raw.trash)?raw.trash.filter(x=>x&&typeof x==='object'&&(x.kind==='tx'||x.kind==='person'||x.kind==='item')&&typeof x.deletedAt==='number'&&(nowTs-x.deletedAt)<TRASH_TTL_MS).slice(0,500):[];
-  const hexRe=/^#[0-9a-fA-F]{6}$/;const catColors={};
-  if(raw.catColors&&typeof raw.catColors==='object'){
-    Object.keys(raw.catColors).forEach(k=>{
-      const v=raw.catColors[k];
-      if(k&&v&&typeof v==='object'&&hexRe.test(v.bg||'')&&hexRe.test(v.fg||''))catColors[k.slice(0,32)]={bg:v.bg,fg:v.fg};
-    });
-  }
-  return{cats:cats.length?cats:['Food','Travel','Bills','Salary'],items,people,trash,catColors};
+  const nowTs=Date.now();
+  const trash=Array.isArray(raw.trash)?raw.trash.filter(x=>x&&typeof x==='object'&&(x.kind==='tx'||x.kind==='person'||x.kind==='item')&&typeof x.deletedAt==='number'&&(nowTs-x.deletedAt)<TRASH_TTL_MS).slice(0,500):[];
+  return normalizeState({tags:raw.tags,cats:raw.cats,catColors:raw.catColors,items,people,trash});
 }
 function handleImportFile(file){
   if(file.size>MAX_IMPORT_BYTES){toast('Backup file is too large (max 10 MB).');return}
@@ -1134,7 +1248,7 @@ function handleImportFile(file){
         S=data;save();closeModal();toHome();toast('Data replaced from backup');
       };
       $('#impmrg').onclick=()=>{
-        data.cats.forEach(c=>{if(!S.cats.includes(c))S.cats.push(c)});if(data.catColors)Object.assign(S.catColors,data.catColors);
+        data.tags.forEach(tg=>saveOrUpdateTag(null,tg.name,{bg:tg.bg,fg:tg.fg}));
         const itemIds=new Set(S.items.map(x=>x.id));
         data.items.forEach(x=>{if(!itemIds.has(x.id))S.items.push(x)});
         data.people.forEach(np=>{
@@ -1207,10 +1321,10 @@ function pBlock(d,p){
   const n=net(p),inn=p.tx.filter(t=>t.type==='in').reduce((a,t)=>a+t.amt,0),out=inn-n;
   d.need(90);d.t(p.name,40,{s:17,b:1,w:330});d.t(amtOnly(n),555,{s:15,b:1,a:'right',c:n<0?RED:n>0?GRN:'#666'});d.nl(26);
   d.t('Received: '+fmt(inn)+'     Spent: '+fmt(out),40,{s:10.5,c:'#555'});d.nl(22);
-  trow(d,[['Date & Time',40,108],['Type',152,55],['Amount',270,62,'right'],['Category',285,90],['Info',380,175]],{b:1});
-  [...p.tx].sort(byDate).forEach(t=>trow(d,[[fmtDate(t.date)+(t.time?' '+tm(t.time):''),40,108],[t.type==='in'?'Received':'Spent',152,55],[fmt(t.amt),270,62,'right',t.type==='in'?GRN:RED],[t.cat||'-',285,90],[t.info||'',380,175]]));
+  trow(d,[['Date & Time',40,108],['Type',152,55],['Amount',270,62,'right'],['Tag',285,90],['Info',380,175]],{b:1});
+  [...p.tx].sort(byDate).forEach(t=>{const tg=getTag(t.tagId);trow(d,[[fmtDate(t.date)+(t.time?' '+tm(t.time):''),40,108],[t.type==='in'?'Received':'Spent',152,55],[fmt(t.amt),270,62,'right',t.type==='in'?GRN:RED],[tg?tg.name:'-',285,90],[t.info||'',380,175]])});
   if(!p.tx.length){d.t('No entries yet',40,{c:'#888'});d.nl(22)}
-  const m={};p.tx.filter(t=>t.type==='out').forEach(t=>{const k=t.cat||'Uncategorized';m[k]=(m[k]||0)+t.amt});
+  const m={};p.tx.filter(t=>t.type==='out').forEach(t=>{const tg=getTag(t.tagId);const k=tg?tg.name:'Uncategorized';m[k]=(m[k]||0)+t.amt});
   const e=Object.entries(m).sort((a,b)=>b[1]-a[1]);
   if(e.length&&out>0){d.nl(10);d.need(60);d.t('Spending by category',40,{s:12,b:1});d.nl(22);e.forEach(([k,v])=>trow(d,[[k,40,180],[fmt(v),235,65,'right'],[Math.round(v/out*100)+'%',252,60]]))}
   d.nl(26);
