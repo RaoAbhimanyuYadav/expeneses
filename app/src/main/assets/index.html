@@ -97,7 +97,7 @@ header{
   border-bottom:1px solid var(--line);
 }
 header h1{flex:1;margin:0;font-size:21px;font-weight:750;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-header .net{font-weight:700;font-size:15.5px;padding:6px 12px;border-radius:999px}
+header .net{font-weight:700;font-size:14.5px;padding:6px 11px;border-radius:999px;max-width:60%;text-align:right;overflow-wrap:anywhere;word-break:break-word;line-height:1.25}
 .icon-btn,.back{
   border:1px solid var(--line);background:var(--card);color:var(--text);
   width:38px;height:38px;border-radius:11px;display:grid;place-items:center;
@@ -173,42 +173,34 @@ label{display:block;margin:14px 0 6px;font-size:13px;font-weight:600;color:var(-
   background:var(--card);color:var(--text);font:inherit;font-size:13.5px;min-width:0;
 }
 .net-lbl{font-size:11.5px;font-weight:600;opacity:.82;margin-right:4px}
-.tx-hd{
-  display:grid;grid-template-columns:64px minmax(0,1fr) 74px 74px;column-gap:6px;
-  padding:2px 11px 6px;font-size:10.5px;font-weight:700;color:var(--muted);
-  text-transform:uppercase;letter-spacing:.04em;
-}
-.tx-hd .r{text-align:right}
 .row.tx-row{
-  display:grid;grid-template-columns:64px minmax(0,1fr) 74px 74px;
-  column-gap:6px;row-gap:4px;align-items:start;
-  padding:11px 11px;
+  display:grid;
+  grid-template-columns:74px minmax(0,1fr) 92px;
+  column-gap:8px;row-gap:5px;align-items:center;
+  padding:12px 13px;overflow:hidden;
 }
 .tx-tag{grid-column:1;grid-row:1;min-width:0;overflow:hidden}
 .tx-tag .cat{
-  display:inline-block;max-width:100%;font-size:10.5px;line-height:1.25;font-weight:650;
-  color:var(--accent);background:var(--accent-soft);padding:3px 7px;border-radius:8px;
+  display:inline-block;max-width:100%;font-size:11px;line-height:1.25;font-weight:650;
+  color:var(--accent);background:var(--accent-soft);padding:3px 8px;border-radius:8px;
   white-space:normal;overflow-wrap:anywhere;word-break:break-word;
 }
 .tx-tag .dash{color:var(--muted);font-size:11px;opacity:.45;padding-left:4px}
-.tx-info{
-  grid-column:2;grid-row:1;min-width:0;overflow:hidden;
-  font-size:11.5px;line-height:1.32;font-weight:500;color:var(--text);
-  white-space:normal;overflow-wrap:anywhere;word-break:break-word;
-}
-.tx-in{
-  grid-column:3;grid-row:1 / span 2;align-self:center;
-  text-align:right;font-weight:750;font-size:13px;letter-spacing:-.02em;
-  white-space:nowrap;
-}
-.tx-out{
-  grid-column:4;grid-row:1 / span 2;align-self:center;
-  text-align:right;font-weight:750;font-size:13px;letter-spacing:-.02em;
-  white-space:nowrap;
-}
 .tx-dt{
-  grid-column:1 / 3;grid-row:2;
-  font-size:10px;line-height:1.2;color:var(--muted);margin-top:2px;
+  grid-column:2;grid-row:1;min-width:0;
+  font-size:11px;line-height:1.25;color:var(--muted);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.tx-amt{
+  grid-column:3;grid-row:1 / span 2;align-self:center;
+  text-align:right;font-weight:750;font-size:14.5px;line-height:1.25;letter-spacing:-.02em;
+  min-width:0;max-width:100%;
+  white-space:normal;overflow-wrap:anywhere;word-break:break-all;
+}
+.tx-info{
+  grid-column:1 / 3;grid-row:2;min-width:0;overflow:hidden;
+  font-size:13px;line-height:1.38;font-weight:500;color:var(--text);
+  white-space:normal;overflow-wrap:anywhere;word-break:break-word;
 }
 .ncbox{
   margin-top:10px;padding:12px;border:1px solid var(--line);border-radius:14px;
@@ -620,7 +612,7 @@ window.appBack=function(){
     return;
   }
   if($('#modal').innerHTML){closeModal();return}
-  if(V.screen==='trash'){V.screen='settings';render();return}
+  if(V.screen==='trash'||V.screen==='cats'){V.screen='settings';render();return}
   if(V.screen==='person'&&V.tab==='chart'){V.tab='tx';render();return}
   if(V.screen!=='home'){toHome();return}
   const n=Date.now();
@@ -696,6 +688,15 @@ function render(){
 <div id="list"></div><button class="fab" data-a="addname" aria-label="Add Name">+</button>`;
   }else if(V.screen==='prices'){
     a.innerHTML=`<header><button class="back" data-a="home" aria-label="Back">←</button><h1>Item Price List</h1></header><div class="bar"><input id="iq" class="inp" placeholder="Search items..." value="${esc(V.iq)}"></div><div class="hd"><span>Item Name</span><span>Price</span></div><div id="list"></div><button class="fab" data-a="additem" aria-label="Add Item">+</button>`;
+  }else if(V.screen==='cats'){
+    a.innerHTML=`<header><button class="back" data-a="settings" aria-label="Back">←</button><h1>Manage Tags</h1></header><div class="pad" style="padding-bottom:4px;font-size:13px;color:var(--muted)">Tap any tag to rename it, change its color, or delete it.</div><div id="list" style="padding-top:6px"></div><button class="fab" data-a="addcat" aria-label="Add Tag">+</button>`;
+  }else if(V.screen==='cats'){
+    L.innerHTML=S.cats.length?S.cats.map(c=>{
+      const cnt=S.people.reduce((a,p)=>a+p.tx.filter(t=>t.cat===c).length,0);
+      const col=S.catColors&&S.catColors[c];
+      const bg=col?col.bg:'var(--accent-soft)',fg=col?col.fg:'var(--accent)';
+      return`<div class="row" tabindex="0" data-a="editcat" data-id="${esc(c)}"><span style="background:${esc(bg)};color:${esc(fg)};padding:5px 12px;border-radius:999px;font-size:13.5px;font-weight:650">${esc(c)}</span><span style="font-size:13px;color:var(--muted)">${cnt} entr${cnt===1?'y':'ies'}</span></div>`;
+    }).join(''):`<div class="empty">No tags yet. Tap “+” to add one.</div>`;
   }else if(V.screen==='trash'){
     purgeExpiredTrash();
     a.innerHTML=`<header><button class="back" data-a="settings" aria-label="Back">←</button><h1>Recycle Bin</h1>${S.trash.length?'<button class="btn del sm" data-a="emptytrash">Empty</button>':''}</header><div class="pad" style="padding-bottom:4px;font-size:13px;color:var(--muted)">Deleted names, entries, and items are automatically removed after 30 days.</div><div id="list" style="padding-top:6px"></div>`;
@@ -763,6 +764,7 @@ function render(){
   <div class="set-card">
     <div class="set-title">Data, Recycle Bin & Reports</div>
     <div class="set-btn-list">
+      <button class="btn" data-a="cats"><span>Manage Tags & Colors</span><span class="badge">${S.cats.length}</span></button>
       <button class="btn" data-a="trash"><span>Recycle Bin</span><span class="badge">${S.trash.length}</span></button>
       <button class="btn" data-a="exportdata"><span>Export Data (JSON)</span><span>↗</span></button>
       <button class="btn" data-a="importdata"><span>Import Data (JSON)</span><span>↙</span></button>
@@ -811,7 +813,7 @@ function renderList(){
     const p=person(),f=V.f;
     if(!p)return;
     const list=p.tx.filter(t=>(f.type==='all'||t.type===f.type)&&(!f.cat||(f.cat==='__none'?!t.cat:t.cat===f.cat))&&(!f.from||t.date>=f.from)&&(!f.to||t.date<=f.to)).sort((a,b)=>b.date.localeCompare(a.date)||(b.time||'').localeCompare(a.time||'')||b.ts-a.ts);
-    L.innerHTML=list.length?`<div class="tx-hd"><span>Tag</span><span>Info</span><span class="r">Received</span><span class="r">Spent</span></div>`+list.map(t=>`<div class="row tx-row" tabindex="0" data-a="edittx" data-id="${esc(t.id)}"><div class="tx-tag">${t.cat?`<span class="cat"${catStyle(t.cat)}>${esc(t.cat)}</span>`:'<span class="dash">—</span>'}</div><div class="tx-info">${t.info?esc(t.info):''}</div><div class="tx-in pos">${t.type==='in'?fmt(t.amt):''}</div><div class="tx-out neg">${t.type==='out'?fmt(t.amt):''}</div><div class="tx-dt">${esc(fmtDate(t.date))}${t.time?' · '+esc(tm(t.time)):''}</div></div>`).join(''):`<div class="empty">${p.tx.length?'No entries match these filters.':'No entries yet. Tap “+” to record one.'}</div>`;
+    L.innerHTML=list.length?list.map(t=>`<div class="row tx-row" tabindex="0" data-a="edittx" data-id="${esc(t.id)}"><div class="tx-tag">${t.cat?`<span class="cat"${catStyle(t.cat)}>${esc(t.cat)}</span>`:'<span class="dash">—</span>'}</div><div class="tx-dt">${esc(fmtDate(t.date))}${t.time?' · '+esc(tm(t.time)):''}</div><div class="tx-amt ${t.type==='in'?'pos':'neg'}">${fmt(t.amt)}</div>${t.info?`<div class="tx-info">${esc(t.info)}</div>`:''}</div>`).join(''):`<div class="empty">${p.tx.length?'No entries match these filters.':'No entries yet. Tap “+” to record one.'}</div>`;
   }else{
     const p=person(),m={};let total=0;
     if(!p)return;
@@ -863,35 +865,71 @@ function openTx(id){
 <div class="seg"><button data-t="out" class="${type==='out'?'on out':''}">Spent</button><button data-t="in" class="${type==='in'?'on in':''}">Received</button></div>
 <label>Amount</label><input id="amt" class="inp" type="number" inputmode="decimal" min="0" step="any" placeholder="0.00" value="${t?t.amt:''}">
 <label>Category</label><div class="chips" id="chips"></div>
-<button class="btn" id="newcat" style="margin-top:10px">+ Create New Category</button>
-<div class="ncbox" id="ncrow" hidden>
-  <input id="ncin" class="inp" maxlength="24" placeholder="Category name">
-  <div class="swatches" id="ncsw"></div>
-  <div class="ncprev">
-    <span class="cat" id="ncpv">Preview</span>
-    <div style="display:flex;gap:8px"><button class="btn sm" id="nccx">Cancel</button><button class="btn pri sm" id="ncadd">Add</button></div>
-  </div>
-</div>
 <label>Short Info</label><input id="info" class="inp" maxlength="60" placeholder="e.g., Coffee, Taxi, Rent..." value="${esc(t?t.info:'')}">
 <div class="dtrow"><div><label>Date</label><input id="dt" class="inp" type="date" value="${t?t.date:today()}"></div><div><label>Time</label><input id="tm" class="inp" type="time" value="${t?(t.time||''):nowT()}"></div></div>
 ${t?'<button class="btn del full" id="dl" style="margin-top:16px">Delete entry</button>':''}`);
   const amt=$('#amt'),s=$('#sv'),chk=()=>s.disabled=!(Number.isFinite(+amt.value)&&+amt.value>0);chk();amt.oninput=chk;
-  let ncColIdx=0;
-  const draw=()=>{$('#chips').innerHTML=S.cats.map(c=>{const sel=c===cat;const col=S.catColors&&S.catColors[c];const st=col?(sel?` style="background:${esc(col.bg)};color:${esc(col.fg)};border-color:${esc(col.bg)};box-shadow:0 0 0 2px var(--text)"`:` style="background:${esc(col.bg)};color:${esc(col.fg)};border-color:transparent;opacity:.82"`):'';return`<button class="chip ${sel?'on':''}" data-c="${esc(c)}"${st}>${esc(c)}</button>`}).join('')};draw();
-  const drawSwatches=()=>{
-    const c=CAT_COLORS[ncColIdx];
-    $('#ncsw').innerHTML=CAT_COLORS.map((x,i)=>`<button type="button" class="sw ${i===ncColIdx?'on':''}" data-sw="${i}" style="background:${x.bg};color:${x.fg}" aria-label="Color ${i+1}">${i===ncColIdx?'✓':''}</button>`).join('');
-    const pv=$('#ncpv');pv.style.background=c.bg;pv.style.color=c.fg;pv.textContent=($('#ncin').value.trim()||'Preview');
-  };
+  const draw=()=>{$('#chips').innerHTML=S.cats.length?S.cats.map(c=>{const sel=c===cat;const col=S.catColors&&S.catColors[c];const st=col?(sel?` style="background:${esc(col.bg)};color:${esc(col.fg)};border-color:${esc(col.bg)};box-shadow:0 0 0 2px var(--text)"`:` style="background:${esc(col.bg)};color:${esc(col.fg)};border-color:transparent;opacity:.82"`):'';return`<button class="chip ${sel?'on':''}" data-c="${esc(c)}"${st}>${esc(c)}</button>`}).join(''):'<span style="font-size:13px;color:var(--muted)">No tags yet (add tags in Settings)</span>'};draw();
   $('#chips').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;cat=cat===b.dataset.c?'':b.dataset.c;draw()};
   document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{type=b.dataset.t;document.querySelectorAll('.seg button').forEach(x=>x.className=x.dataset.t===type?'on '+type:'')});
-  $('#newcat').onclick=()=>{$('#ncrow').hidden=false;$('#newcat').hidden=true;drawSwatches();$('#ncin').focus()};
-  $('#ncin').oninput=()=>{const pv=$('#ncpv');if(pv)pv.textContent=$('#ncin').value.trim()||'Preview'};
-  $('#ncsw').onclick=e=>{const b=e.target.closest('[data-sw]');if(!b)return;ncColIdx=+b.dataset.sw;drawSwatches()};
-  $('#ncadd').onclick=()=>{const v=$('#ncin').value.trim();if(!v)return;if(!S.cats.includes(v))S.cats.push(v);S.catColors[v]={...CAT_COLORS[ncColIdx]};cat=v;save();$('#ncin').value='';$('#ncrow').hidden=true;$('#newcat').hidden=false;draw()};
-  $('#nccx').onclick=()=>{$('#ncrow').hidden=true;$('#newcat').hidden=false};
   s.onclick=()=>{const now=Date.now(),v={type,amt:+amt.value,info:$('#info').value.trim(),cat,date:$('#dt').value||today(),time:$('#tm').value};if(t)Object.assign(t,v);else p.tx.push({id:uid(),ts:now,...v});p.updatedAt=now;save();closeModal();render();maybeAutoBackup(false)};
   if(t)$('#dl').onclick=()=>confirmDel('Move this entry to Recycle Bin?',()=>{moveTxToTrash(p,t);toast('Moved to Recycle Bin')},'Move to Bin');
+}
+
+
+function openCatModal(oldName){
+  const isEdit=typeof oldName==='string'&&oldName.length>0;
+  const existingCol=isEdit&&S.catColors&&S.catColors[oldName];
+  let colIdx=existingCol?CAT_COLORS.findIndex(x=>x.bg.toLowerCase()===existingCol.bg.toLowerCase()):0;
+  if(colIdx<0)colIdx=0;
+  showModal(`<div class="mh"><button class="x" data-a="close" aria-label="Close">✕</button><h2>${isEdit?'Edit Tag':'New Tag'}</h2><button class="btn pri" id="sv" ${isEdit?'':'disabled'}>Save</button></div>
+    <label>Tag Name</label><input id="catnm" class="inp" maxlength="24" placeholder="e.g., Groceries, Rent..." value="${esc(isEdit?oldName:'')}">
+    <label>Tag Color</label>
+    <div class="ncprev" style="margin-top:0;margin-bottom:10px"><span class="cat" id="catpv">Preview</span></div>
+    <div class="swatches" id="catsw"></div>
+    ${isEdit?'<button class="btn del full" id="catdel" style="margin-top:16px">Delete Tag</button>':''}`);
+  const inp=$('#catnm'),sv=$('#sv'),pv=$('#catpv'),sw=$('#catsw');
+  const drawSw=()=>{
+    const c=CAT_COLORS[colIdx];
+    sw.innerHTML=CAT_COLORS.map((x,i)=>`<button type="button" class="sw ${i===colIdx?'on':''}" data-sw="${i}" style="background:${x.bg};color:${x.fg}" aria-label="Color ${i+1}">${i===colIdx?'✓':''}</button>`).join('');
+    pv.style.background=c.bg;pv.style.color=c.fg;pv.textContent=inp.value.trim()||'Preview';
+  };
+  drawSw();
+  inp.oninput=()=>{sv.disabled=!inp.value.trim();pv.textContent=inp.value.trim()||'Preview'};
+  sw.onclick=e=>{const b=e.target.closest('[data-sw]');if(!b)return;colIdx=+b.dataset.sw;drawSw()};
+  sv.onclick=()=>{
+    const v=inp.value.trim();if(!v)return;
+    const chosen={...CAT_COLORS[colIdx]};
+    if(isEdit){
+      if(v!==oldName){
+        const idx=S.cats.indexOf(oldName);
+        if(S.cats.includes(v)){
+          if(idx>=0)S.cats.splice(idx,1);
+        }else if(idx>=0){
+          S.cats[idx]=v;
+        }
+        delete S.catColors[oldName];
+        S.people.forEach(p=>p.tx.forEach(t=>{if(t.cat===oldName)t.cat=v}));
+        S.trash.forEach(tr=>{
+          if(tr.kind==='tx'&&tr.tx&&tr.tx.cat===oldName)tr.tx.cat=v;
+          if(tr.kind==='person'&&tr.person&&Array.isArray(tr.person.tx))tr.person.tx.forEach(t=>{if(t.cat===oldName)t.cat=v});
+        });
+      }
+      S.catColors[v]=chosen;
+      toast('Tag updated');
+    }else{
+      if(!S.cats.includes(v))S.cats.push(v);
+      S.catColors[v]=chosen;
+      toast('Tag added');
+    }
+    save();closeModal();render();
+  };
+  if(isEdit)$('#catdel').onclick=()=>confirmDel(`Delete tag "${oldName}"? Existing entries will keep their amount.`,()=>{
+    S.cats=S.cats.filter(c=>c!==oldName);
+    delete S.catColors[oldName];
+    toast('Tag deleted');
+  },'Delete Tag');
+  if(!isEdit)inp.focus();
 }
 
 window.onBackupFolderSelected=function(label){
@@ -911,6 +949,9 @@ document.addEventListener('click',e=>{
   else if(a==='home')toHome();
   else if(a==='prices'){V.screen='prices';V.iq='';go();render()}
   else if(a==='settings'){V.screen='settings';go();render()}
+  else if(a==='cats'){V.screen='cats';go();render()}
+  else if(a==='addcat'){openCatModal()}
+  else if(a==='editcat'){openCatModal(id)}
   else if(a==='trash'){V.screen='trash';go();render()}
   else if(a==='restore'){restoreTrashItem(id)}
   else if(a==='permadel'){confirmDel('Permanently delete this item?',()=>{S.trash=S.trash.filter(x=>x.id!==id);toast('Permanently deleted')},'Delete Forever')}
