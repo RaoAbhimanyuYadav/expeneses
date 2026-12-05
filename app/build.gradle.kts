@@ -5,14 +5,14 @@ plugins {
 
 android {
     namespace = "com.expenses.app"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.expenses.app"
         minSdk = 24
-        targetSdk = 35
-        versionCode = 11
-        versionName = "2.1.0"
+        targetSdk = 36
+        versionCode = 12
+        versionName = "2.2.0"
     }
 
     buildTypes {

@@ -174,32 +174,58 @@ label{display:block;margin:14px 0 6px;font-size:13px;font-weight:600;color:var(-
 }
 .net-lbl{font-size:11.5px;font-weight:600;opacity:.82;margin-right:4px}
 .tx-hd{
-  display:grid;grid-template-columns:68px minmax(0,1fr) 68px 68px;column-gap:6px;
-  padding:2px 13px 7px;font-size:11px;font-weight:700;color:var(--muted);
+  display:grid;grid-template-columns:64px minmax(0,1fr) 74px 74px;column-gap:6px;
+  padding:2px 11px 6px;font-size:10.5px;font-weight:700;color:var(--muted);
   text-transform:uppercase;letter-spacing:.04em;
 }
 .tx-hd .r{text-align:right}
 .row.tx-row{
-  display:grid;grid-template-columns:68px minmax(0,1fr) 68px 68px;
-  column-gap:6px;row-gap:3px;align-items:center;
-  padding:12px 13px;
+  display:grid;grid-template-columns:64px minmax(0,1fr) 74px 74px;
+  column-gap:6px;row-gap:4px;align-items:start;
+  padding:11px 11px;
 }
-.tx-tag{min-width:0}
+.tx-tag{grid-column:1;grid-row:1;min-width:0;overflow:hidden}
 .tx-tag .cat{
-  display:inline-block;max-width:100%;font-size:11.5px;font-weight:600;
-  color:var(--accent);background:var(--accent-soft);padding:2px 7px;border-radius:999px;
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:middle;
+  display:inline-block;max-width:100%;font-size:10.5px;line-height:1.25;font-weight:650;
+  color:var(--accent);background:var(--accent-soft);padding:3px 7px;border-radius:8px;
+  white-space:normal;overflow-wrap:anywhere;word-break:break-word;
 }
-.tx-tag .dash{color:var(--muted);font-size:12px;opacity:.5}
+.tx-tag .dash{color:var(--muted);font-size:11px;opacity:.45;padding-left:4px}
 .tx-info{
-  font-size:14px;font-weight:500;color:var(--text);min-width:0;
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  grid-column:2;grid-row:1;min-width:0;overflow:hidden;
+  font-size:11.5px;line-height:1.32;font-weight:500;color:var(--text);
+  white-space:normal;overflow-wrap:anywhere;word-break:break-word;
 }
-.tx-in,.tx-out{
-  text-align:right;font-weight:750;font-size:14.5px;letter-spacing:-.01em;
-  white-space:nowrap;grid-row:1 / span 2;
+.tx-in{
+  grid-column:3;grid-row:1 / span 2;align-self:center;
+  text-align:right;font-weight:750;font-size:13px;letter-spacing:-.02em;
+  white-space:nowrap;
 }
-.tx-dt{grid-column:1 / 3;font-size:11.5px;color:var(--muted);margin-top:1px}
+.tx-out{
+  grid-column:4;grid-row:1 / span 2;align-self:center;
+  text-align:right;font-weight:750;font-size:13px;letter-spacing:-.02em;
+  white-space:nowrap;
+}
+.tx-dt{
+  grid-column:1 / 3;grid-row:2;
+  font-size:10px;line-height:1.2;color:var(--muted);margin-top:2px;
+}
+.ncbox{
+  margin-top:10px;padding:12px;border:1px solid var(--line);border-radius:14px;
+  background:var(--bg);
+}
+.swatches{
+  display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-top:10px;
+}
+.sw{
+  height:32px;border-radius:9px;border:2px solid transparent;cursor:pointer;
+  display:grid;place-items:center;font-size:14px;font-weight:800;padding:0;
+  transition:transform .1s ease,box-shadow .12s ease;
+}
+.sw:active{transform:scale(.92)}
+.sw.on{border-color:var(--text);box-shadow:0 0 0 2px var(--card) inset}
+.ncprev{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px}
+.ncprev .cat{font-size:12px;font-weight:650;padding:4px 10px;border-radius:999px}
 .tx-body{min-width:0;flex:1}
 .tx .top{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
 .tx .amt{font-weight:750;font-size:16.5px;letter-spacing:-.01em}
@@ -220,14 +246,17 @@ label{display:block;margin:14px 0 6px;font-size:13px;font-weight:600;color:var(-
   transition:transform .14s ease,box-shadow .15s ease;
 }
 .fab:active{transform:scale(.92)}
+html.modal-open,body.modal-open{overflow:hidden!important;height:100%!important;touch-action:none!important}
 .ov{
   position:fixed;inset:0;z-index:30;background:rgba(8,14,11,.54);
   backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);
   display:flex;align-items:flex-end;justify-content:center;
+  overscroll-behavior:contain;touch-action:none;
 }
 @keyframes sheetUp{from{transform:translateY(28px);opacity:.6}to{transform:translateY(0);opacity:1}}
 .sheet{
   width:100%;max-width:520px;max-height:94%;overflow-y:auto;-webkit-overflow-scrolling:touch;
+  overscroll-behavior:contain;touch-action:pan-y;
   background:var(--card);border-radius:22px 22px 0 0;
   padding:12px 18px calc(22px + env(safe-area-inset-bottom,0px));
   box-shadow:0 -8px 32px rgba(0,0,0,.22);
@@ -347,7 +376,15 @@ const KEY='ledger-v1';
 const PREFS_KEY='ledger-prefs-v1';
 const MAX_IMPORT_BYTES=10*1024*1024;
 const TRASH_TTL_MS=30*86400000;
-const COLORS=['#1d805e','#e09f24','#4668f2','#d94f7a','#845ef7','#e8742c','#179bb0','#72a82e'];
+const CAT_COLORS=[
+  {bg:'#16654a',fg:'#ffffff'},{bg:'#0f766e',fg:'#ffffff'},{bg:'#1d4ed8',fg:'#ffffff'},{bg:'#0284c7',fg:'#ffffff'},
+  {bg:'#4338ca',fg:'#ffffff'},{bg:'#7c3aed',fg:'#ffffff'},{bg:'#9333ea',fg:'#ffffff'},{bg:'#c026d3',fg:'#ffffff'},
+  {bg:'#e11d48',fg:'#ffffff'},{bg:'#dc2626',fg:'#ffffff'},{bg:'#ea580c',fg:'#ffffff'},{bg:'#d97706',fg:'#ffffff'},
+  {bg:'#eab308',fg:'#141414'},{bg:'#84cc16',fg:'#141414'},{bg:'#34d399',fg:'#072419'},{bg:'#22d3ee',fg:'#072229'},
+  {bg:'#c4b5fd',fg:'#1e1138'},{bg:'#f472b6',fg:'#29091a'},{bg:'#fb923c',fg:'#261004'},{bg:'#fde047',fg:'#1f1a03'},
+  {bg:'#475569',fg:'#ffffff'},{bg:'#1f2937',fg:'#ffffff'},{bg:'#78350f',fg:'#ffffff'},{bg:'#4d7c0f',fg:'#ffffff'}
+];
+const COLORS=CAT_COLORS.map(c=>c.bg);
 const FREQ_MS={off:0,daily:86400000,every3:259200000,weekly:604800000,monthly:2592000000};
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const fmtDate=iso=>{if(!iso||typeof iso!=='string')return'';const m=iso.match(/^(\d{4})-(\d{2})-(\d{2})$/);return m?m[3]+'-'+m[2]+'-'+m[1]:iso};
@@ -370,6 +407,16 @@ if(!S||!Array.isArray(S.people))S=seed();
 if(!Array.isArray(S.cats))S.cats=['Food','Travel','Bills','Salary'];
 if(!Array.isArray(S.items))S.items=[];
 if(!Array.isArray(S.trash))S.trash=[];
+if(!S.catColors||typeof S.catColors!=='object')S.catColors={Food:{bg:'#ea580c',fg:'#ffffff'},Travel:{bg:'#0284c7',fg:'#ffffff'},Bills:{bg:'#7c3aed',fg:'#ffffff'},Salary:{bg:'#16654a',fg:'#ffffff'}};
+function catStyle(c){
+  const col=c&&S.catColors&&S.catColors[c];
+  if(col&&col.bg&&col.fg)return` style="background:${esc(col.bg)};color:${esc(col.fg)}"`;
+  return'';
+}
+function catChartColor(c,i){
+  const col=c&&S.catColors&&S.catColors[c];
+  return(col&&col.bg)?col.bg:COLORS[i%COLORS.length];
+}
 function purgeExpiredTrash(){
   const now=Date.now(),before=S.trash.length;
   S.trash=S.trash.filter(x=>x&&typeof x.deletedAt==='number'&&(now-x.deletedAt)<TRASH_TTL_MS);
@@ -564,7 +611,7 @@ function toHome(){V.screen='home';V.pid=null;const n=D;D=0;render();if(n){try{hi
 try{history.replaceState(vs(),'',location.href)}catch(e){}
 window.addEventListener('popstate',e=>{
   if(isLocked)return;
-  if($('#modal').innerHTML){$('#modal').innerHTML='';try{history.pushState(vs(),'',location.href)}catch(ex){}return}
+  if($('#modal').innerHTML){closeModal();try{history.pushState(vs(),'',location.href)}catch(ex){}return}
   if(e.state&&e.state.v){Object.assign(V,e.state.v);D=e.state.d||0;if(V.screen==='person'&&!person()){V.screen='home';V.pid=null}render()}
 });
 window.appBack=function(){
@@ -751,7 +798,7 @@ function renderList(){
       let body='';
       if(item.kind==='tx'&&item.tx){
         const t=item.tx;
-        body=`<div class="tx-body"><div class="top"><span class="amt ${t.type==='in'?'pos':'neg'}">${fmt(t.amt)}</span><span class="cat">${esc(item.personName||'Entry')}</span>${t.cat?`<span class="cat">${esc(t.cat)}</span>`:''}</div>${t.info?`<div class="info">${esc(t.info)}</div>`:''}<div class="dt">Entry: ${esc(fmtDate(t.date))} · Deleted: ${esc(fmtDateTime(item.deletedAt))} · ${esc(trashExpiryLabel(item.deletedAt))}</div></div>`;
+        body=`<div class="tx-body"><div class="top"><span class="amt ${t.type==='in'?'pos':'neg'}">${fmt(t.amt)}</span><span class="cat">${esc(item.personName||'Entry')}</span>${t.cat?`<span class="cat"${catStyle(t.cat)}>${esc(t.cat)}</span>`:''}</div>${t.info?`<div class="info">${esc(t.info)}</div>`:''}<div class="dt">Entry: ${esc(fmtDate(t.date))} · Deleted: ${esc(fmtDateTime(item.deletedAt))} · ${esc(trashExpiryLabel(item.deletedAt))}</div></div>`;
       }else if(item.kind==='person'&&item.person){
         const cnt=(item.person.tx||[]).length;
         body=`<div class="tx-body"><div class="top"><span class="nm">${esc(item.person.name)}</span><span class="cat">Name (${cnt} entr${cnt===1?'y':'ies'})</span></div><div class="dt">Deleted: ${esc(fmtDateTime(item.deletedAt))} · ${esc(trashExpiryLabel(item.deletedAt))}</div></div>`;
@@ -764,7 +811,7 @@ function renderList(){
     const p=person(),f=V.f;
     if(!p)return;
     const list=p.tx.filter(t=>(f.type==='all'||t.type===f.type)&&(!f.cat||(f.cat==='__none'?!t.cat:t.cat===f.cat))&&(!f.from||t.date>=f.from)&&(!f.to||t.date<=f.to)).sort((a,b)=>b.date.localeCompare(a.date)||(b.time||'').localeCompare(a.time||'')||b.ts-a.ts);
-    L.innerHTML=list.length?`<div class="tx-hd"><span>Tag</span><span>Info</span><span class="r">Received</span><span class="r">Spent</span></div>`+list.map(t=>`<div class="row tx-row" tabindex="0" data-a="edittx" data-id="${esc(t.id)}"><div class="tx-tag">${t.cat?`<span class="cat">${esc(t.cat)}</span>`:'<span class="dash">—</span>'}</div><div class="tx-info">${t.info?esc(t.info):''}</div><div class="tx-in pos">${t.type==='in'?fmt(t.amt):''}</div><div class="tx-out neg">${t.type==='out'?fmt(t.amt):''}</div><div class="tx-dt">${esc(fmtDate(t.date))}${t.time?' · '+esc(tm(t.time)):''}</div></div>`).join(''):`<div class="empty">${p.tx.length?'No entries match these filters.':'No entries yet. Tap “+” to record one.'}</div>`;
+    L.innerHTML=list.length?`<div class="tx-hd"><span>Tag</span><span>Info</span><span class="r">Received</span><span class="r">Spent</span></div>`+list.map(t=>`<div class="row tx-row" tabindex="0" data-a="edittx" data-id="${esc(t.id)}"><div class="tx-tag">${t.cat?`<span class="cat"${catStyle(t.cat)}>${esc(t.cat)}</span>`:'<span class="dash">—</span>'}</div><div class="tx-info">${t.info?esc(t.info):''}</div><div class="tx-in pos">${t.type==='in'?fmt(t.amt):''}</div><div class="tx-out neg">${t.type==='out'?fmt(t.amt):''}</div><div class="tx-dt">${esc(fmtDate(t.date))}${t.time?' · '+esc(tm(t.time)):''}</div></div>`).join(''):`<div class="empty">${p.tx.length?'No entries match these filters.':'No entries yet. Tap “+” to record one.'}</div>`;
   }else{
     const p=person(),m={};let total=0;
     if(!p)return;
@@ -772,16 +819,24 @@ function renderList(){
     const d=Object.entries(m).map(([k,v])=>({k,v})).sort((a,b)=>b.v-a.v);
     if(!total){L.innerHTML='<div class="empty">No spending recorded yet, so there is nothing to chart.</div>';return}
     let ang=-Math.PI/2;
-    const paths=d.map((x,i)=>{const col=COLORS[i%COLORS.length],pc=Math.round(x.v/total*100);
+    const paths=d.map((x,i)=>{const col=catChartColor(x.k,i),pc=Math.round(x.v/total*100);
       if(d.length===1)return`<circle cx="100" cy="100" r="92" fill="${col}"/>`;
       const s=x.v/total*2*Math.PI,x1=100+92*Math.cos(ang),y1=100+92*Math.sin(ang),mid=ang+s/2;ang+=s;
       const x2=100+92*Math.cos(ang),y2=100+92*Math.sin(ang),tx=100+73*Math.cos(mid),ty=100+73*Math.sin(mid)+4;
       return`<path d="M100 100 L${x1} ${y1} A92 92 0 ${s>Math.PI?1:0} 1 ${x2} ${y2}Z" fill="${col}" stroke="var(--card)" stroke-width="2.5"/>${pc>=8?`<text x="${tx}" y="${ty}">${pc}%</text>`:''}`}).join('');
-    L.innerHTML=`<div class="chart-card"><h3>Spending by Category</h3><svg class="pie" viewBox="0 0 200 200" role="img" aria-label="Donut chart of spending by category">${paths}<circle cx="100" cy="100" r="52" fill="var(--card)"/><text class="ctr-lbl" x="100" y="94">Spent</text><text class="ctr-val" x="100" y="114">${fmt(total)}</text></svg><div class="brk">${d.map((x,i)=>`<div><i style="background:${COLORS[i%COLORS.length]}"></i><span>${esc(x.k)}</span><b>${fmt(x.v)} (${Math.round(x.v/total*100)}%)</b></div>`).join('')}</div></div>`;
+    L.innerHTML=`<div class="chart-card"><h3>Spending by Category</h3><svg class="pie" viewBox="0 0 200 200" role="img" aria-label="Donut chart of spending by category">${paths}<circle cx="100" cy="100" r="52" fill="var(--card)"/><text class="ctr-lbl" x="100" y="94">Spent</text><text class="ctr-val" x="100" y="114">${fmt(total)}</text></svg><div class="brk">${d.map((x,i)=>`<div><i style="background:${catChartColor(x.k,i)}"></i><span>${esc(x.k)}</span><b>${fmt(x.v)} (${Math.round(x.v/total*100)}%)</b></div>`).join('')}</div></div>`;
   }
 }
-function showModal(h){$('#modal').innerHTML=`<div class="ov"><div class="sheet">${h}</div></div>`}
-function closeModal(){$('#modal').innerHTML=''}
+function showModal(h){
+  document.documentElement.classList.add('modal-open');
+  document.body.classList.add('modal-open');
+  $('#modal').innerHTML=`<div class="ov"><div class="sheet">${h}</div></div>`;
+}
+function closeModal(){
+  $('#modal').innerHTML='';
+  document.documentElement.classList.remove('modal-open');
+  document.body.classList.remove('modal-open');
+}
 function confirmDel(msg,fn,okLabel){
   showModal(`<h2></h2><div class="acts"><button class="btn" data-a="close">Cancel</button><button class="btn del" id="ok">${esc(okLabel||'Delete')}</button></div>`);
   $('#modal h2').textContent=msg;
@@ -809,16 +864,31 @@ function openTx(id){
 <label>Amount</label><input id="amt" class="inp" type="number" inputmode="decimal" min="0" step="any" placeholder="0.00" value="${t?t.amt:''}">
 <label>Category</label><div class="chips" id="chips"></div>
 <button class="btn" id="newcat" style="margin-top:10px">+ Create New Category</button>
-<div class="ncrow" id="ncrow" hidden><input id="ncin" class="inp" maxlength="24" placeholder="Category name"><button class="btn pri" id="ncadd">Add</button><button class="btn" id="nccx" aria-label="Cancel">✕</button></div>
+<div class="ncbox" id="ncrow" hidden>
+  <input id="ncin" class="inp" maxlength="24" placeholder="Category name">
+  <div class="swatches" id="ncsw"></div>
+  <div class="ncprev">
+    <span class="cat" id="ncpv">Preview</span>
+    <div style="display:flex;gap:8px"><button class="btn sm" id="nccx">Cancel</button><button class="btn pri sm" id="ncadd">Add</button></div>
+  </div>
+</div>
 <label>Short Info</label><input id="info" class="inp" maxlength="60" placeholder="e.g., Coffee, Taxi, Rent..." value="${esc(t?t.info:'')}">
 <div class="dtrow"><div><label>Date</label><input id="dt" class="inp" type="date" value="${t?t.date:today()}"></div><div><label>Time</label><input id="tm" class="inp" type="time" value="${t?(t.time||''):nowT()}"></div></div>
 ${t?'<button class="btn del full" id="dl" style="margin-top:16px">Delete entry</button>':''}`);
   const amt=$('#amt'),s=$('#sv'),chk=()=>s.disabled=!(Number.isFinite(+amt.value)&&+amt.value>0);chk();amt.oninput=chk;
-  const draw=()=>{$('#chips').innerHTML=S.cats.map(c=>`<button class="chip ${c===cat?'on':''}" data-c="${esc(c)}">${esc(c)}</button>`).join('')};draw();
+  let ncColIdx=0;
+  const draw=()=>{$('#chips').innerHTML=S.cats.map(c=>{const sel=c===cat;const col=S.catColors&&S.catColors[c];const st=col?(sel?` style="background:${esc(col.bg)};color:${esc(col.fg)};border-color:${esc(col.bg)};box-shadow:0 0 0 2px var(--text)"`:` style="background:${esc(col.bg)};color:${esc(col.fg)};border-color:transparent;opacity:.82"`):'';return`<button class="chip ${sel?'on':''}" data-c="${esc(c)}"${st}>${esc(c)}</button>`}).join('')};draw();
+  const drawSwatches=()=>{
+    const c=CAT_COLORS[ncColIdx];
+    $('#ncsw').innerHTML=CAT_COLORS.map((x,i)=>`<button type="button" class="sw ${i===ncColIdx?'on':''}" data-sw="${i}" style="background:${x.bg};color:${x.fg}" aria-label="Color ${i+1}">${i===ncColIdx?'✓':''}</button>`).join('');
+    const pv=$('#ncpv');pv.style.background=c.bg;pv.style.color=c.fg;pv.textContent=($('#ncin').value.trim()||'Preview');
+  };
   $('#chips').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;cat=cat===b.dataset.c?'':b.dataset.c;draw()};
   document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{type=b.dataset.t;document.querySelectorAll('.seg button').forEach(x=>x.className=x.dataset.t===type?'on '+type:'')});
-  $('#newcat').onclick=()=>{$('#ncrow').hidden=false;$('#newcat').hidden=true;$('#ncin').focus()};
-  $('#ncadd').onclick=()=>{const v=$('#ncin').value.trim();if(!v)return;if(!S.cats.includes(v))S.cats.push(v);cat=v;save();$('#ncin').value='';$('#ncrow').hidden=true;$('#newcat').hidden=false;draw()};
+  $('#newcat').onclick=()=>{$('#ncrow').hidden=false;$('#newcat').hidden=true;drawSwatches();$('#ncin').focus()};
+  $('#ncin').oninput=()=>{const pv=$('#ncpv');if(pv)pv.textContent=$('#ncin').value.trim()||'Preview'};
+  $('#ncsw').onclick=e=>{const b=e.target.closest('[data-sw]');if(!b)return;ncColIdx=+b.dataset.sw;drawSwatches()};
+  $('#ncadd').onclick=()=>{const v=$('#ncin').value.trim();if(!v)return;if(!S.cats.includes(v))S.cats.push(v);S.catColors[v]={...CAT_COLORS[ncColIdx]};cat=v;save();$('#ncin').value='';$('#ncrow').hidden=true;$('#newcat').hidden=false;draw()};
   $('#nccx').onclick=()=>{$('#ncrow').hidden=true;$('#newcat').hidden=false};
   s.onclick=()=>{const now=Date.now(),v={type,amt:+amt.value,info:$('#info').value.trim(),cat,date:$('#dt').value||today(),time:$('#tm').value};if(t)Object.assign(t,v);else p.tx.push({id:uid(),ts:now,...v});p.updatedAt=now;save();closeModal();render();maybeAutoBackup(false)};
   if(t)$('#dl').onclick=()=>confirmDel('Move this entry to Recycle Bin?',()=>{moveTxToTrash(p,t);toast('Moved to Recycle Bin')},'Move to Bin');
@@ -925,7 +995,7 @@ function saveFileBytes(bytes,name,mime){
 
 /* Backup payload & Automatic Backup with retention pruning */
 function buildBackupJson(){
-  return JSON.stringify({version:2,exportedAt:new Date().toISOString(),cats:S.cats,items:S.items,people:S.people,trash:S.trash},null,2);
+  return JSON.stringify({version:2,exportedAt:new Date().toISOString(),cats:S.cats,items:S.items,people:S.people,trash:S.trash,catColors:S.catColors},null,2);
 }
 function backupStamp(){
   const d=new Date(),p=n=>String(n).padStart(2,'0');
@@ -996,7 +1066,14 @@ function sanitizeImportData(raw){
     tx:Array.isArray(p.tx)?p.tx.filter(t=>t&&typeof t==='object'&&Number.isFinite(+t.amt)&&+t.amt>0).map(sanitizeTx):[]
   }));
   const nowTs=Date.now();const trash=Array.isArray(raw.trash)?raw.trash.filter(x=>x&&typeof x==='object'&&(x.kind==='tx'||x.kind==='person'||x.kind==='item')&&typeof x.deletedAt==='number'&&(nowTs-x.deletedAt)<TRASH_TTL_MS).slice(0,500):[];
-  return{cats:cats.length?cats:['Food','Travel','Bills','Salary'],items,people,trash};
+  const hexRe=/^#[0-9a-fA-F]{6}$/;const catColors={};
+  if(raw.catColors&&typeof raw.catColors==='object'){
+    Object.keys(raw.catColors).forEach(k=>{
+      const v=raw.catColors[k];
+      if(k&&v&&typeof v==='object'&&hexRe.test(v.bg||'')&&hexRe.test(v.fg||''))catColors[k.slice(0,32)]={bg:v.bg,fg:v.fg};
+    });
+  }
+  return{cats:cats.length?cats:['Food','Travel','Bills','Salary'],items,people,trash,catColors};
 }
 function handleImportFile(file){
   if(file.size>MAX_IMPORT_BYTES){toast('Backup file is too large (max 10 MB).');return}
@@ -1016,7 +1093,7 @@ function handleImportFile(file){
         S=data;save();closeModal();toHome();toast('Data replaced from backup');
       };
       $('#impmrg').onclick=()=>{
-        data.cats.forEach(c=>{if(!S.cats.includes(c))S.cats.push(c)});
+        data.cats.forEach(c=>{if(!S.cats.includes(c))S.cats.push(c)});if(data.catColors)Object.assign(S.catColors,data.catColors);
         const itemIds=new Set(S.items.map(x=>x.id));
         data.items.forEach(x=>{if(!itemIds.has(x.id))S.items.push(x)});
         data.people.forEach(np=>{
